@@ -13,11 +13,39 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: true
 
 jobs:
-  build:
+  # Ostrý web na hostingu Websupport (surebety.blog)
+  websupport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && sudo apt-get install -y -qq lftp >/dev/null
+      - name: Zostavenie (ostrá verzia)
+        env:
+          BASE_PATH: ""
+          TEST_SITE: "0"
+        run: python build.py
+      - name: Nahratie na Websupport (SFTP)
+        env:
+          FTP_HOST: 37.9.175.197
+          FTP_USER: deploy.surebety.blog
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          lftp -u "$FTP_USER","$FTP_PASSWORD" "sftp://$FTP_HOST" -e "
+            set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30;
+            echo '--- obsah koreňa ---'; cls -1;
+            mkdir -p web;
+            mirror --reverse --delete --verbose=1 --parallel=4 _site/ web/;
+            bye"
+
+  # Skúšobná verzia na GitHub Pages
+  pages-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Zostavenie
+      - name: Zostavenie (skúšobná verzia)
         env:
           BASE_PATH: /surebety-web
           TEST_SITE: "1"
@@ -34,8 +62,8 @@ jobs:
         with:
           path: _site
 
-  deploy:
-    needs: build
+  pages-deploy:
+    needs: pages-build
     runs-on: ubuntu-latest
     environment:
       name: github-pages

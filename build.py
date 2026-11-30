@@ -135,7 +135,8 @@ def local_img(u):
     if not m:
         return u
     rel = "/wp-content/uploads/" + m.group(1)
-    IMAGES.setdefault(rel, u)
+    # sťahujeme z úložiska WordPress.com – funguje aj po presmerovaní domény na nový web
+    IMAGES.setdefault(rel, "https://surebety.files.wordpress.com/" + m.group(1) + "?w=1600")
     return url(rel)
 
 
