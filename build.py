@@ -24,6 +24,7 @@ BASE = os.environ.get("BASE_PATH", "").rstrip("/")
 TEST = os.environ.get("TEST_SITE", "") == "1"
 OUT = Path("_site")
 ROOT = Path(__file__).parent
+VER = datetime.datetime.utcnow().strftime("%Y%m%d%H%M")  # proti starej kópii CSS/JS v cache
 
 FRONT_PAGE = 1023
 POSTS_PAGE = 1547
@@ -208,7 +209,7 @@ def layout(*, title, desc, path, body, current=None, og_image=None):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{url('/assets/style.css')}">
+<link rel="stylesheet" href="{url('/assets/style.css')}?v={VER}">
 </head>
 <body>
 <a class="skip" href="#obsah">Preskočiť na obsah</a>
@@ -218,7 +219,7 @@ def layout(*, title, desc, path, body, current=None, og_image=None):
 {body}
 </main>
 {footer()}
-<script src="{url('/assets/app.js')}" defer></script>
+<script src="{url('/assets/app.js')}?v={VER}" defer></script>
 </body>
 </html>
 """
