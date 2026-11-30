@@ -480,6 +480,10 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# http -> https
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^(.*)$ https://surebety.blog/$1 [R=301,L]
 # www -> bez www
 RewriteCond %{HTTP_HOST} ^www\\.surebety\\.blog$ [NC]
 RewriteRule ^(.*)$ https://surebety.blog/$1 [R=301,L]
