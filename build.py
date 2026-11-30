@@ -131,6 +131,11 @@ def rewrite_links(soup):
             continue
         if LINK_RE.match(h):
             p = LINK_RE.sub("", h) or "/"
+            m = re.match(r"^/?\?(p|page_id)=(\d+)", p)
+            if m and SITE:  # krátke odkazy ?p=123 → skutočná adresa
+                it = SITE.posts.get(int(m.group(2))) or SITE.pages.get(int(m.group(2)))
+                if it:
+                    p = path_of(it["link"])
             a["href"] = url(p)
     for tag in soup.select(".sharedaddy, .jp-relatedposts, .wpcnt, #jp-post-flair"):
         tag.decompose()
