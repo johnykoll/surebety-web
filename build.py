@@ -73,6 +73,36 @@ SOCIAL = [("Facebook", "https://www.facebook.com/SurebetyBlog"),
           ("Instagram", "https://www.instagram.com/surebety.blog"),
           ("X / Twitter", "https://x.com/Jan786860682321")]
 EMAIL = "jancibet@gmail.com"
+OG_DEFAULT = "/assets/og-image.png"  # obrázok pri zdieľaní (1200×630), ak článok nemá vlastný
+
+# Ručne napísané popisy pre Google (meta description, do ~155 znakov). Inak sa berie úryvok z WordPressu.
+DESCRIPTIONS = {
+    88: "Čo je sure bet (športová arbitráž), kedy kurzy dvoch kancelárií zaručia zisk a ako rozložiť vklad – s príkladmi z praxe vrátane hendikepu.",
+    326: "Na aké typy stávok sa pri surebetoch zamerať: tenis 1/2, futbal 1X2, hendikepy a over/under – a kde sa kancelárie líšia vo vyhodnocovaní.",
+    373: "Na čo si dať pozor pri surebetoch: overenie dokladov, oneskorené kurzy v softvéri, palpable error, pohyb kurzov, limity a ďalšie chyby začiatočníkov.",
+    436: "Vklady pri sure bete nemusíš rozkladať presne podľa kalkulačky. Ako podať viac na stranu, ktorú favorizuješ, a čo to znamená pre zisk.",
+    534: "Middle arbitráž je surebet, ktorý necháva interval gólov či bodov – ak sa doň výsledok trafí, vyhráš na oboch stranách. Ako funguje a kedy sa oplatí.",
+    2: "Ako začať so surebetmi a bonus huntingom s 200 – 300 €: kde začať, ako fungujú vstupné bonusy slovenských kancelárií a zásady pre začiatočníkov.",
+    904: "Ako fungujú stávkové burzy (betting exchange): rozdiel medzi BACK a LAY, provízia burzy a prečo sa burzy hodia pri športových arbitrážach.",
+    929: "Prečo tipéri dlhodobo prehrávajú: ako kancelárie zarábajú na marži, analýza tipovania a simulácia podhodnotených kurzov v číslach.",
+    1126: "Koľko peňazí potrebuješ na surebety? Ja som začínal s 250 €. Ako zhodnocovať kapitál dlhodobo, aké komplikácie nastanú a ako ich riešiť.",
+    1281: "Slovenské a zahraničné stávkové kancelárie, v ktorých podávam surebety, ktorým sa radšej vyhnúť a na čo myslieť pri výbere kancelárie.",
+    1463: "Krypto stávkové kancelárie: výhody a nevýhody stávkovania s kryptomenami, ako začať a prehľad známych kancelárií ako Cloudbet či Stake.",
+    699: "Stránky a nástroje, ktoré pri surebetoch používam: softvér na arbitráže, kurzy a štatistiky, burzy, sharp kancelárie, brokeri a e-peňaženky.",
+    655: "Kontakt na autora blogu surebety.blog – e-mail, Facebook, Instagram, X a Telegram. Ozvi sa, ak chceš začať so surebetmi alebo sa poradiť.",
+    438: "Ukážky surebetov z praxe – video stávky medzi Sbobet a 188bet a príklady arbitráží so ziskom od 3 do 16 %.",
+    1436: "Bezplatná surebet kalkulačka: zistí, či ide o arbitráž, rozloží vklady na rovnaký zisk, počíta s províziou burzy a zaokrúhľuje vklady.",
+    1523: "Value bet kalkulačka „Podať?“: z kurzov soft a sharp kancelárie zistí, či má stávka hodnotu a koľko na ňu podať. Pohodlne aj na mobile.",
+    1524: "Blackjack tréner zadarmo: ku každej ruke ukáže optimálne rozhodnutie podľa pravidiel a balíčkov a pomôže natrénovať počítanie kariet.",
+    1553: "Blackjack na jednom mieste: pravidlá a základná stratégia, online blackjack a plnenie kasínových bonusov, počítanie kariet a tréner zadarmo.",
+    1672: "Tipsport Pyramída: ako súťaž s desiatimi kolami funguje, akú stratégiu používame, aká je reálna šanca na hlavnú cenu a nástroje, ktoré pomôžu.",
+    1636: "Zodpovedné stávkovanie: obsah len pre 18+, riziká stávkovania, zásady, kde hľadať pomoc a ako fungujú partnerské (affiliate) odkazy na tomto webe.",
+    1028: "Sportarbitrage (Surebets) einfach erklärt – sicheres Wetten und Geld verdienen ohne Tippen, aus eigener Erfahrung.",
+    1501: "Prehľad betting brokerov (BetInAsia, Sportmarket, VOdds), sharp kancelárií a toho, čo sa zmenilo na slovenskom stávkovom trhu.",
+}
+NOINDEX = {1256, 1004, 274}  # prázdne/staré stránky (galéria bez obsahu, video, anketa) – Google ich nemá indexovať
+LANG = {1028: "de"}
+AUTHOR = {"@type": "Person", "name": "Jan", "url": DOMAIN + "/"}
 
 
 # ---------------------------------------------------------------- data
@@ -118,6 +148,13 @@ def url(p):
 def sk_date(iso):
     d = datetime.datetime.fromisoformat(iso[:19])
     return f"{d.day}. {d.month}. {d.year}"
+
+
+def iso(s):
+    """Dátum z WordPressu (miestny čas) -> ISO 8601 s časovou zónou Bratislavy."""
+    import zoneinfo
+    d = datetime.datetime.fromisoformat(s[:19]).replace(tzinfo=zoneinfo.ZoneInfo("Europe/Bratislava"))
+    return d.isoformat()
 
 
 # ---------------------------------------------------------------- content clean-up
@@ -212,14 +249,51 @@ def esc(s):
     return html.escape(s, quote=True)
 
 
-def layout(*, title, desc, path, body, current=None, og_image=None):
+def shorten(s, n=158):
+    s = re.sub(r"\s+", " ", s or "").strip()
+    if len(s) <= n:
+        return s
+    cut = s[:n].rsplit(" ", 1)[0].rstrip(",;:–-")
+    return cut + "…"
+
+
+def describe(it, fallback=""):
+    if it["id"] in DESCRIPTIONS:
+        return DESCRIPTIONS[it["id"]]
+    d = text(it.get("excerpt", {}).get("rendered", "")) or text(it["content"]["rendered"])
+    d = re.sub(r"\s*(\[…\]|\[&hellip;\]|Continue reading.*)$", "", d)
+    return shorten(d) or fallback
+
+
+def jsonld(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def crumbs_ld(items):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": n, "item": DOMAIN + p} for i, (n, p) in enumerate(items, 1)]}
+
+
+def layout(*, title, desc, path, body, current=None, og_image=None, og_type="website",
+           ld=(), noindex=False, lang="sk", published=None, modified=None):
     canon = DOMAIN + path
-    robots = '<meta name="robots" content="noindex, nofollow">' if TEST else ""
+    robots = '<meta name="robots" content="noindex, nofollow">' if TEST else (
+        '<meta name="robots" content="noindex, follow">' if noindex else "")
     testbar = ('<div class="testbar">Skúšobná verzia nového webu – ostrý web je na '
                '<a href="https://surebety.blog/">surebety.blog</a></div>') if TEST else ""
-    og = f'<meta property="og:image" content="{esc(og_image)}">' if og_image else ""
+    img = og_image or DOMAIN + OG_DEFAULT
+    og = f'<meta property="og:image" content="{esc(img)}">'
+    if not og_image:
+        og += '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">'
+    og += f'\n<meta property="og:image:alt" content="{esc(title)}">'
+    if published:
+        og += f'\n<meta property="article:published_time" content="{published}">'
+    if modified:
+        og += f'\n<meta property="article:modified_time" content="{modified}">'
+    locale = "de_DE" if lang == "de" else "sk_SK"
+    lds = "\n".join(jsonld(x) for x in ld)
     return f"""<!doctype html>
-<html lang="sk">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -227,11 +301,15 @@ def layout(*, title, desc, path, body, current=None, og_image=None):
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{canon}">
 {robots}
+<meta property="og:site_name" content="Surebety.blog">
+<meta property="og:locale" content="{locale}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{canon}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{og_type}">
 {og}
+<meta name="twitter:card" content="summary_large_image">
+{lds}
 <link rel="alternate" type="application/rss+xml" title="Surebety.blog" href="{url('/feed/')}">
 <link rel="icon" href="{url('/assets/favicon.svg')}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -389,8 +467,12 @@ def render_home():
 </div>
 </section>"""
     desc = "Športové arbitráže (surebety), value betting, betting brokeri a bonus hunting – po slovensky, z vlastnej skúsenosti."
+    ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "Surebety.blog", "url": DOMAIN + "/",
+           "inLanguage": "sk", "description": desc, "author": AUTHOR},
+          {"@context": "https://schema.org", "@type": "Person", "name": "Jan", "url": DOMAIN + "/",
+           "email": "mailto:" + EMAIL, "sameAs": [u for _, u in SOCIAL]}]
     return layout(title="Surebety.blog – športové arbitráže a stávkovanie bez tipovania",
-                  desc=desc, path="/", body=body)
+                  desc=desc, path="/", body=body, ld=ld)
 
 
 def section_for(kind, id_):
@@ -420,9 +502,14 @@ def render_page(p):
     cls = "layout" if aside else "layout single"
     body = f"""<div class="wrap page-top"><div class="crumbs">{crumbs}</div><h1>{title}</h1></div>
 <div class="wrap {cls}"><div class="content">{tool}{content}</div>{aside}</div>"""
-    desc = text(p.get("excerpt", {}).get("rendered", ""))[:160] or text(p["content"]["rendered"])[:160]
-    return layout(title=f"{text(title)} – surebety.blog", desc=desc, path=path_of(p["link"]),
-                  body=body, current=label)
+    path = path_of(p["link"])
+    trail = [("Úvod", "/")]
+    if label and sec_href and sec_href != url(path):
+        trail.append((label, sec_href[len(BASE):]))
+    trail.append((text(title), path))
+    return layout(title=f"{text(title)} – surebety.blog", desc=describe(p, text(title)), path=path,
+                  body=body, current=label, ld=[crumbs_ld(trail)], noindex=p["id"] in NOINDEX,
+                  lang=LANG.get(p["id"], "sk"))
 
 
 def render_post(p):
@@ -446,9 +533,20 @@ def render_post(p):
     body = f"""<div class="wrap page-top"><div class="crumbs">{crumbs}</div><h1>{title}</h1>
 <div class="byline"><span class="avatar">J</span><span>Jan · {sk_date(p['date'])}</span>{tag}</div></div>
 <div class="wrap layout"><article class="content">{content}</article><aside>{toc_box}{tool_box}</aside></div>"""
-    desc = text(p["excerpt"]["rendered"])[:160]
-    return layout(title=f"{text(title)} – surebety.blog", desc=desc, path=path_of(p["link"]),
-                  body=body, current=label or "Články", og_image=img)
+    path = path_of(p["link"])
+    desc = describe(p, text(title))
+    pub, mod = iso(p["date"]), iso(p.get("modified") or p["date"])
+    art = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": text(title)[:110],
+           "description": desc, "datePublished": pub, "dateModified": mod, "inLanguage": "sk",
+           "author": AUTHOR, "publisher": AUTHOR, "mainEntityOfPage": DOMAIN + path,
+           "image": img or DOMAIN + OG_DEFAULT}
+    if cat:
+        art["articleSection"] = text(cat["name"])
+    trail = [("Úvod", "/"), ("Články", path_of(SITE.pages[POSTS_PAGE]["link"]) if POSTS_PAGE in SITE.pages else "/clanky/"),
+             (text(title), path)]
+    return layout(title=f"{text(title)} – surebety.blog", desc=desc, path=path,
+                  body=body, current=label or "Články", og_image=img, og_type="article",
+                  ld=[art, crumbs_ld(trail)], noindex=p["id"] in NOINDEX, published=pub, modified=mod)
 
 
 def render_list(title, intro, posts, path, current="Články"):
@@ -456,13 +554,14 @@ def render_list(title, intro, posts, path, current="Články"):
     body = f"""<div class="wrap page-top"><div class="crumbs"><a href="{url('/')}">Úvod</a> / <span>{esc(title)}</span></div><h1>{esc(title)}</h1>
 <p style="color:var(--muted);margin:0 0 40px;max-width:640px">{esc(intro)}</p></div>
 <div class="wrap sec"><div class="list">{cards}</div></div>"""
-    return layout(title=f"{title} – surebety.blog", desc=intro, path=path, body=body, current=current)
+    return layout(title=f"{title} – surebety.blog", desc=intro, path=path, body=body, current=current,
+                  ld=[crumbs_ld([("Úvod", "/"), (title, path)])])
 
 
 def render_404():
     body = f"""<div class="wrap page-top" style="padding-bottom:120px"><div class="crumbs"><span>404</span></div>
 <h1>Táto stránka neexistuje</h1><p style="color:var(--muted)">Možno sa presunula. Skús <a href="{url('/')}">úvodnú stránku</a> alebo <a href="{SITE.href('page', POSTS_PAGE) or url('/')}">všetky články</a>.</p></div>"""
-    return layout(title="Stránka nenájdená – surebety.blog", desc="Stránka nenájdená", path="/404/", body=body)
+    return layout(title="Stránka nenájdená – surebety.blog", desc="Stránka nenájdená", path="/404/", body=body, noindex=True)
 
 
 # ---------------------------------------------------------------- build
@@ -585,10 +684,20 @@ def main():
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
     else:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    urls = ["/"] + [path_of(p["link"]) for p in list(SITE.pages.values()) + SITE.posts_sorted if path_of(p["link"]) != "/"]
+    entries, seen = [], set()
+    for it in [SITE.pages.get(FRONT_PAGE)] + list(SITE.pages.values()) + SITE.posts_sorted:
+        if not it or it["id"] in NOINDEX:
+            continue
+        u = "/" if it["id"] == FRONT_PAGE else path_of(it["link"])
+        if u in seen:
+            continue
+        seen.add(u)
+        d = it.get("modified") or it.get("date")
+        lm = f"<lastmod>{iso(d)[:10]}</lastmod>" if d else ""
+        entries.append(f"<url><loc>{DOMAIN}{u}</loc>{lm}</url>\n")
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        "".join(f"<url><loc>{DOMAIN}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+        "".join(entries) + "</urlset>\n")
     print(f"Hotovo: {n} stránok v {OUT}/ (BASE_PATH='{BASE}', test={TEST})")
 
 
