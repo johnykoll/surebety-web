@@ -232,6 +232,7 @@ def layout(*, title, desc, path, body, current=None, og_image=None):
 <meta property="og:url" content="{canon}">
 <meta property="og:type" content="website">
 {og}
+<link rel="alternate" type="application/rss+xml" title="Surebety.blog" href="{url('/feed/')}">
 <link rel="icon" href="{url('/assets/favicon.svg')}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -472,6 +473,49 @@ def write(path, html_):
     f.write_text(html_, encoding="utf-8")
 
 
+HTACCESS = """# surebety.blog – statický web (generuje build.py)
+DirectoryIndex index.html index.xml
+ErrorDocument 404 /404.html
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# www -> bez www
+RewriteCond %{HTTP_HOST} ^www\\.surebety\\.blog$ [NC]
+RewriteRule ^(.*)$ https://surebety.blog/$1 [R=301,L]
+{shortlinks}
+# ostatné ?p=123 -> úvod
+RewriteCond %{QUERY_STRING} ^(p|page_id)=\\d+
+RewriteRule ^$ /? [R=302,L]
+</IfModule>
+
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/css "access plus 1 year"
+ExpiresByType application/javascript "access plus 1 year"
+ExpiresByType image/png "access plus 1 month"
+ExpiresByType image/jpeg "access plus 1 month"
+ExpiresByType image/svg+xml "access plus 1 month"
+ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+"""
+
+
+def write_feed():
+    items = []
+    for p in SITE.posts_sorted[:20]:
+        link = DOMAIN + path_of(p["link"])
+        d = datetime.datetime.fromisoformat(p["date"][:19]).strftime("%a, %d %b %Y %H:%M:%S +0100")
+        items.append(f"<item><title>{esc(text(p['title']['rendered']))}</title><link>{link}</link><guid>{link}</guid>"
+                     f"<pubDate>{d}</pubDate><description>{esc(text(p['excerpt']['rendered']))}</description></item>")
+    feed = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Surebety.blog</title>'
+            f"<link>{DOMAIN}/</link><description>Športové arbitráže a stávkovanie bez tipovania</description>"
+            f"<language>sk</language>{''.join(items)}</channel></rss>\n")
+    f = OUT / "feed" / "index.xml"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(feed, encoding="utf-8")
+
+
 def download_images():
     import requests
     ok = bad = 0
@@ -527,7 +571,13 @@ def main():
     (OUT / "404.html").write_text(render_404(), encoding="utf-8")
     if IMAGES and not args.fixtures:
         download_images()
+    write_feed()
     if not TEST:
+        rules = "# staré krátke odkazy WordPressu ?p=ID -> skutočná adresa\n"
+        for it in list(SITE.posts.values()) + list(SITE.pages.values()):
+            key = "p" if it["id"] in SITE.posts else "(p|page_id)"
+            rules += f"RewriteCond %{{QUERY_STRING}} ^{key}={it['id']}$\nRewriteRule ^$ {path_of(it['link'])}? [R=301,L]\n"
+        (OUT / ".htaccess").write_text(HTACCESS.replace("{shortlinks}", rules.rstrip()))
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
     else:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
