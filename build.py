@@ -24,7 +24,7 @@ BASE = os.environ.get("BASE_PATH", "").rstrip("/")
 TEST = os.environ.get("TEST_SITE", "") == "1"
 OUT = Path("_site")
 ROOT = Path(__file__).parent
-VER = datetime.datetime.utcnow().strftime("%Y%m%d%H%M")  # proti starej kópii CSS/JS v cache
+VER = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")  # proti starej kópii CSS/JS v cache
 
 FRONT_PAGE = 1023
 POSTS_PAGE = 1547
@@ -122,13 +122,39 @@ def sk_date(iso):
 
 # ---------------------------------------------------------------- content clean-up
 
+UPLOAD_RE = re.compile(r"^https?://(?:i\d\.wp\.com/)?(?:surebety\.wordpress\.com|surebety\.blog|surebety\.files\.wordpress\.com)(?:/wp-content/uploads)?/(\d{4}/\d{2}/[^?#]+)")
+IMAGES = {}  # lokálna cesta -> pôvodná URL na stiahnutie
+LOCAL_IMAGES = os.environ.get("LOCAL_IMAGES", "1") == "1"
+
+
+def local_img(u):
+    """Obrázok z WordPressu -> lokálna kópia na našom webe (stiahne sa pri zostavení)."""
+    if not LOCAL_IMAGES or not u:
+        return u
+    m = UPLOAD_RE.match(u)
+    if not m:
+        return u
+    rel = "/wp-content/uploads/" + m.group(1)
+    IMAGES.setdefault(rel, u)
+    return url(rel)
+
+
 LINK_RE = re.compile(r"^https?://(www\.)?(surebety\.blog|surebety\.wordpress\.com)(?=/|$)")
 
 
 def rewrite_links(soup):
+    for img in soup.find_all("img"):
+        if img.get("src"):
+            img["src"] = local_img(img["src"])
+        if LOCAL_IMAGES and img.get("src", "").startswith(BASE + "/wp-content/"):
+            for k in ("srcset", "sizes", "data-orig-file", "data-medium-file", "data-large-file", "data-permalink"):
+                img.attrs.pop(k, None)
+        if not img.get("loading"):
+            img["loading"] = "lazy"
     for a in soup.find_all("a", href=True):
         h = a["href"]
         if "/wp-content/uploads/" in h:
+            a["href"] = local_img(h)
             continue
         if LINK_RE.match(h):
             p = LINK_RE.sub("", h) or "/"
@@ -290,7 +316,7 @@ def post_cat(p):
 
 
 def card(p, excerpt=False):
-    img = p.get("jetpack_featured_media_url") or ""
+    img = local_img(p.get("jetpack_featured_media_url") or "")
     cat = post_cat(p)
     catname = text(cat["name"]) if cat else "Článok"
     style = f' style="background-image:url(\'{esc(img)}\')"' if img else ""
@@ -412,6 +438,9 @@ def render_post(p):
     tool_box = (f'<div class="box"><strong>Surebet kalkulačka</strong><p>Počíta aj s províziou burzy a zaokrúhľuje vklady.</p>'
                 f'<a class="btn-ghost" href="{calc}">Otvoriť kalkulačku</a></div>') if calc else ""
     img = p.get("jetpack_featured_media_url") or None
+    if img and LOCAL_IMAGES and UPLOAD_RE.match(img):
+        local_img(img)
+        img = DOMAIN + "/wp-content/uploads/" + UPLOAD_RE.match(img).group(1)
     body = f"""<div class="wrap page-top"><div class="crumbs">{crumbs}</div><h1>{title}</h1>
 <div class="byline"><span class="avatar">J</span><span>Jan · {sk_date(p['date'])}</span>{tag}</div></div>
 <div class="wrap layout"><article class="content">{content}</article><aside>{toc_box}{tool_box}</aside></div>"""
@@ -440,6 +469,25 @@ def write(path, html_):
     f = OUT / path.lstrip("/") / "index.html" if path.endswith("/") else OUT / path.lstrip("/")
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(html_, encoding="utf-8")
+
+
+def download_images():
+    import requests
+    ok = bad = 0
+    for rel, src in IMAGES.items():
+        f = OUT / rel.lstrip("/")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            r = requests.get(src, timeout=60)
+            r.raise_for_status()
+            f.write_bytes(r.content)
+            ok += 1
+        except Exception as e:  # noqa: BLE001
+            bad += 1
+            print(f"  ! obrázok sa nestiahol: {src} ({e})")
+    print(f"  obrázky: {ok} stiahnutých, {bad} chýba")
+    if bad:
+        sys.exit("Niektoré obrázky sa nepodarilo stiahnuť – zostavenie zastavené.")
 
 
 def main():
@@ -476,6 +524,8 @@ def main():
             write(path, render_list(text(c["name"]), f"Články v kategórii {text(c['name'])}.", posts, path))
             n += 1
     (OUT / "404.html").write_text(render_404(), encoding="utf-8")
+    if IMAGES and not args.fixtures:
+        download_images()
     if not TEST:
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
     else:
