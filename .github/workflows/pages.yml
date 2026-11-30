@@ -39,9 +39,9 @@ jobs:
         run: |
           lftp -u "$FTP_USER","$FTP_PASSWORD" "sftp://$FTP_HOST" -e "
             set sftp:auto-confirm yes; set net:max-retries 3; set net:timeout 30;
-            echo '--- obsah koreňa ---'; cls -1;
-            mkdir -p web;
-            mirror --reverse --delete --verbose=1 --parallel=4 _site/ web/;
+            echo '--- surebety.blog/ ---'; cls -1 surebety.blog/;
+            rm -rf web;
+            mirror --reverse --delete --verbose=1 --parallel=4 _site/ surebety.blog/web/;
             bye"
 
   # Skúšobná verzia na GitHub Pages
