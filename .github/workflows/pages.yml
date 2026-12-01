@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 4 * * *"   # denne ráno stiahne aktuálny obsah z WordPressu
   workflow_dispatch:
+    inputs:
+      indexnow_all:
+        description: "IndexNow: oznámiť všetky stránky (nielen zmenené)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +48,9 @@ jobs:
             rm -rf web;
             mirror --reverse --delete --verbose=1 --parallel=4 _site/ surebety.blog/web/;
             bye"
+      - name: Oznámenie zmien vyhľadávačom (IndexNow – Bing, Seznam, Yandex)
+        continue-on-error: true
+        run: python indexnow.py ${{ inputs.indexnow_all && '--all' || '' }}
 
   # Skúšobná verzia na GitHub Pages
   pages-build:

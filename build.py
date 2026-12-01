@@ -691,6 +691,7 @@ def main():
             rules += f"RewriteCond %{{QUERY_STRING}} ^{key}={it['id']}$\nRewriteRule ^$ {path_of(it['link'])}? [R=301,L]\n"
         (OUT / ".htaccess").write_text(HTACCESS.replace("{shortlinks}", rules.rstrip()))
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
+        (OUT / "f593d1cdcc9cf48d7c52c9378fe6977e.txt").write_text("f593d1cdcc9cf48d7c52c9378fe6977e")  # kľúč IndexNow (indexnow.py)
     else:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     entries, seen = [], set()
