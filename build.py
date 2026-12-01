@@ -162,7 +162,7 @@ def iso(s):
 # ---------------------------------------------------------------- content clean-up
 
 UPLOAD_RE = re.compile(r"^https?://(?:i\d\.wp\.com/)?(?:surebety\.wordpress\.com|surebety\.blog|surebety\.files\.wordpress\.com)(?:/wp-content/uploads)?/(\d{4}/\d{2}/[^?#]+)")
-IMAGES = {}  # lokálna cesta -> pôvodná URL na stiahnutie
+IMAGES = {}  # lokálna cesta -> cesta v uploads (napr. 2026/11/obrazok.png)
 LOCAL_IMAGES = os.environ.get("LOCAL_IMAGES", "1") == "1"
 
 
@@ -174,8 +174,9 @@ def local_img(u):
     if not m:
         return u
     rel = "/wp-content/uploads/" + m.group(1)
-    # sťahujeme z úložiska WordPress.com – funguje aj po presmerovaní domény na nový web
-    IMAGES.setdefault(rel, "https://surebety.files.wordpress.com/" + m.group(1) + "?w=1600")
+    # zdroj sa hľadá pri sťahovaní (download_images) – surebety.files.wordpress.com po presmerovaní
+    # domény vedie na náš nový web, takže nové obrázky by tam ešte neboli
+    IMAGES.setdefault(rel, m.group(1))
     return url(rel)
 
 
@@ -628,17 +629,29 @@ def write_feed():
 def download_images():
     import requests
     ok = bad = 0
-    for rel, src in IMAGES.items():
+    for rel, path in IMAGES.items():
         f = OUT / rel.lstrip("/")
         f.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            r = requests.get(src, timeout=60)
-            r.raise_for_status()
-            f.write_bytes(r.content)
-            ok += 1
-        except Exception as e:  # noqa: BLE001
+        # 1) priamo z WordPress.com (bez presmerovania na vlastnú doménu), 2) cez CDN Photon, 3) starý spôsob
+        sources = [f"https://surebety.wordpress.com/wp-content/uploads/{path}",
+                   f"https://i0.wp.com/surebety.wordpress.com/wp-content/uploads/{path}",
+                   f"https://surebety.files.wordpress.com/{path}?w=1600"]
+        err = None
+        for src in sources:
+            try:
+                r = requests.get(src, timeout=60)
+                r.raise_for_status()
+                if not r.headers.get("content-type", "").startswith("image/"):
+                    raise ValueError("nie je obrázok: " + r.headers.get("content-type", "?"))
+                f.write_bytes(r.content)
+                ok += 1
+                err = None
+                break
+            except Exception as e:  # noqa: BLE001
+                err = f"{src} ({e})"
+        if err:
             bad += 1
-            print(f"  ! obrázok sa nestiahol: {src} ({e})")
+            print(f"  ! obrázok sa nestiahol: {err}")
     print(f"  obrázky: {ok} stiahnutých, {bad} chýba")
     if bad:
         sys.exit("Niektoré obrázky sa nepodarilo stiahnuť – zostavenie zastavené.")
