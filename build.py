@@ -103,6 +103,7 @@ DESCRIPTIONS = {
 }
 NOINDEX = {1256, 1004, 274}  # prázdne/staré stránky (galéria bez obsahu, video, anketa) – Google ich nemá indexovať
 LANG = {1028: "de"}
+EXCLUDE = {1028}  # na novom webe sa negenerujú (nemecká verzia úvodu – ostáva vo WordPresse na neskôr), adresa → úvod
 AUTHOR = {"@type": "Person", "name": "Jan", "url": DOMAIN + "/"}
 
 
@@ -658,7 +659,7 @@ def main():
     n = 1
     for p in SITE.pages.values():
         path = path_of(p["link"])
-        if p["id"] == FRONT_PAGE or path == "/":
+        if p["id"] == FRONT_PAGE or path == "/" or p["id"] in EXCLUDE:
             continue
         if p["id"] == POSTS_PAGE:
             write(path, render_list("Články", "Všetky články z blogu – od surebetov cez brokerov až po blackjack a Pyramídu.",
@@ -680,7 +681,11 @@ def main():
         download_images()
     write_feed()
     if not TEST:
-        rules = "# staré krátke odkazy WordPressu ?p=ID -> skutočná adresa\n"
+        rules = "# stránky vyradené z nového webu -> úvod\n"
+        for i in EXCLUDE:
+            if i in SITE.pages:
+                rules += f"RewriteRule ^{path_of(SITE.pages[i]['link']).strip('/')}/?$ / [R=301,L]\n"
+        rules += "# staré krátke odkazy WordPressu ?p=ID -> skutočná adresa\n"
         for it in list(SITE.posts.values()) + list(SITE.pages.values()):
             key = "p" if it["id"] in SITE.posts else "(p|page_id)"
             rules += f"RewriteCond %{{QUERY_STRING}} ^{key}={it['id']}$\nRewriteRule ^$ {path_of(it['link'])}? [R=301,L]\n"
@@ -690,7 +695,7 @@ def main():
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     entries, seen = [], set()
     for it in [SITE.pages.get(FRONT_PAGE)] + list(SITE.pages.values()) + SITE.posts_sorted:
-        if not it or it["id"] in NOINDEX:
+        if not it or it["id"] in NOINDEX or it["id"] in EXCLUDE:
             continue
         u = "/" if it["id"] == FRONT_PAGE else path_of(it["link"])
         if u in seen:
