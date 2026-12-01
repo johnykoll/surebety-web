@@ -73,6 +73,7 @@ SOCIAL = [("Facebook", "https://www.facebook.com/SurebetyBlog"),
           ("Instagram", "https://www.instagram.com/surebety.blog"),
           ("X / Twitter", "https://x.com/Jan786860682321")]
 EMAIL = "jancibet@gmail.com"
+GOATCOUNTER = "https://surebety.goatcounter.com/count"  # štatistiky: https://surebety.goatcounter.com
 OG_DEFAULT = "/assets/og-image.png"  # obrázok pri zdieľaní (1200×630), ak článok nemá vlastný
 
 # Ručne napísané popisy pre Google (meta description, do ~155 znakov). Inak sa berie úryvok z WordPressu.
@@ -292,6 +293,8 @@ def layout(*, title, desc, path, body, current=None, og_image=None, og_type="web
         og += f'\n<meta property="article:modified_time" content="{modified}">'
     locale = "de_DE" if lang == "de" else "sk_SK"
     lds = "\n".join(jsonld(x) for x in ld)
+    # návštevnosť: GoatCounter (bez cookies), len na ostrom webe
+    stats = "" if TEST else f'<script data-goatcounter="{GOATCOUNTER}" async src="//gc.zgo.at/count.js"></script>'
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
@@ -326,6 +329,7 @@ def layout(*, title, desc, path, body, current=None, og_image=None, og_type="web
 </main>
 {footer()}
 <script src="{url('/assets/app.js')}?v={VER}" defer></script>
+{stats}
 </body>
 </html>
 """
