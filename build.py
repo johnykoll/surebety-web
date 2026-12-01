@@ -313,6 +313,7 @@ def layout(*, title, desc, path, body, current=None, og_image=None, og_type="web
 <meta property="og:type" content="{og_type}">
 {og}
 <meta name="twitter:card" content="summary_large_image">
+{'' if TEST else '<meta name="msvalidate.01" content="3274F8C8DAE6DD9F5750F9DAD8855132">'}
 {lds}
 <link rel="alternate" type="application/rss+xml" title="Surebety.blog" href="{url('/feed/')}">
 <link rel="icon" href="{url('/assets/favicon.svg')}" type="image/svg+xml">
