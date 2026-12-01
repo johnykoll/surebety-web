@@ -60,9 +60,9 @@ START_HERE = [
     ("page", 1672, "Tipsport Pyramída", "Hlavná cena nad 1,1 mil. € a ako ju hrať s rozumom"),
 ]
 TOOLS = {  # stránka → nástroj na GitHub Pages (tu už JavaScript funguje)
-    1436: "https://johnykoll.github.io/nastroje/surebet/",
-    1523: "https://johnykoll.github.io/nastroje/value/",
-    1524: "https://johnykoll.github.io/nastroje/blackjack/",
+    1436: "https://johnykoll.github.io/nastroje/surebet/?theme=terminal",
+    1523: "https://johnykoll.github.io/nastroje/value/?theme=terminal",
+    1524: "https://johnykoll.github.io/nastroje/blackjack/?theme=terminal",
 }
 ICONS = {
     "calc": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
