@@ -106,11 +106,20 @@ for i,(l,v) in enumerate([("−0.5","2.10"),("0","1.62"),("+0.5","1.33"),("+1.5"
     y=250+i*50; d.text((790,y),"AH(1) "+l,font=MONO(22),fill=TXT)
     d.rounded_rectangle([990,y-4,1080,y+30],6,fill=(30,44,56)); d.text((1035,y+13),v,font=MONO(20),fill=GL,anchor="mm")
 out[1139]=im
+# 1761 strategia podla hry (Cloudbet, Evolution, BetOnline)
+im,d=base("BLACKJACK · STRATÉGIA PODĽA HRY",[("Rovnaká ruka,",0),("iné pravidlá,",0),("iný ťah",1)])
+panel(d,690,150,450,330)
+d.text((720,172),"11 proti 10",font=HEAD(34),fill=TXT)
+for i,(n,t,c) in enumerate([("Cloudbet","DOUBLE",GL),("Evolution","ŤAHAŤ",RED),("BetOnline","DOUBLE",GL)]):
+    y=240+i*76
+    d.rounded_rectangle([720,y,1110,y+60],10,fill=(30,44,56))
+    d.text((740,y+30),n,font=MONO(22),fill=TXT,anchor="lm"); d.text((1090,y+30),t,font=MONO(24),fill=c,anchor="rm")
+out[1761]=im
 for k,v in out.items(): v.save(f"assets/nahlady/nahlad-{k}.png",optimize=True)
 # contact sheet
 sheet=Image.new("RGB",(1200*2//2+20, (630//2+20)*4+20),(255,255,255))
 ks=list(out)
-sheet=Image.new("RGB",(2*600+30,4*315+50),(250,250,250))
+sheet=Image.new("RGB",(2*600+30,(len(out)+1)//2*325+20),(250,250,250))
 for i,k in enumerate(ks):
     t=out[k].resize((600,315)); sheet.paste(t,(10+(i%2)*610,10+(i//2)*325))
 sheet.save("/tmp/nahlady-prehlad.png")
