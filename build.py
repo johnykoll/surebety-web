@@ -43,7 +43,8 @@ MENU = [
         ("page", 1436, "Surebet kalkulačka"), ("page", 1523, "Value bet kalkulačka"),
         ("page", 1524, "Blackjack tréner")]),
     ("Blackjack", ("page", 1553), [
-        ("post", 1518, "Základná stratégia"), ("post", 1519, "Online blackjack"),
+        ("post", 1518, "Základná stratégia"), ("post", 1761, "Stratégia podľa kasína"),
+        ("post", 1519, "Online blackjack"),
         ("post", 1520, "Počítanie kariet"), ("page", 1524, "Blackjack tréner")]),
     ("Pyramída", ("page", 1672), [("post", 1666, "Tipsport Pyramída – stratégia a šanca")]),
     ("Články", ("page", POSTS_PAGE), []),
