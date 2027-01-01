@@ -41,6 +41,7 @@ MENU = [
         ("page", 904, "Stávkové burzy"), ("page", 2, "Bonus hunting")]),
     ("Nástroje", ("page", 1436), [
         ("page", 1436, "Surebet kalkulačka"), ("page", 1523, "Value bet kalkulačka"),
+        ("page", 1776, "Simulátor kurzov"),
         ("page", 1524, "Blackjack tréner")]),
     ("Blackjack", ("page", 1553), [
         ("post", 1518, "Základná stratégia"), ("post", 1761, "Stratégia podľa kasína"),
@@ -64,6 +65,7 @@ TOOLS = {  # stránka → nástroj na GitHub Pages (tu už JavaScript funguje)
     1436: "https://johnykoll.github.io/nastroje/surebet/?theme=terminal",
     1523: "https://johnykoll.github.io/nastroje/value/?theme=terminal",
     1524: "https://johnykoll.github.io/nastroje/blackjack/?theme=terminal",
+    1776: "https://johnykoll.github.io/nastroje/kurzy/?theme=terminal",
 }
 INLINE_TOOLS = {  # odkaz v samostatnom odseku článku → vložený nástroj
     "https://johnykoll.github.io/nastroje/kurzy/": "Simulátor podhodnotených a nadhodnotených kurzov",
@@ -99,6 +101,7 @@ DESCRIPTIONS = {
     1436: "Bezplatná surebet kalkulačka: zistí, či ide o arbitráž, rozloží vklady na rovnaký zisk, počíta s províziou burzy a zaokrúhľuje vklady.",
     1523: "Value bet kalkulačka „Podať?“: z kurzov soft a sharp kancelárie zistí, či má stávka hodnotu a koľko na ňu podať. Pohodlne aj na mobile.",
     1524: "Blackjack tréner zadarmo: ku každej ruke ukáže optimálne rozhodnutie podľa pravidiel a balíčkov a pomôže natrénovať počítanie kariet.",
+    1776: "Simulátor podhodnotených a nadhodnotených kurzov: nastav šancu, kurz a počet stávok a uvidíš, čo to dlhodobo spraví s tvojím bankom.",
     1553: "Blackjack na jednom mieste: pravidlá a základná stratégia, online blackjack a plnenie kasínových bonusov, počítanie kariet a tréner zadarmo.",
     1672: "Tipsport Pyramída: ako súťaž s desiatimi kolami funguje, akú stratégiu používame, aká je reálna šanca na hlavnú cenu a nástroje, ktoré pomôžu.",
     1636: "Zodpovedné stávkovanie: obsah len pre 18+, riziká stávkovania, zásady, kde hľadať pomoc a ako fungujú partnerské (affiliate) odkazy na tomto webe.",
