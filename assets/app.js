@@ -8,6 +8,15 @@
     });
   }
 
+  // vložené nástroje, ktoré hlásia svoju výšku (simulátor kurzov)
+  window.addEventListener('message', function (e) {
+    var h = e.data && e.data.surebetyHeight;
+    if (e.origin !== 'https://johnykoll.github.io' || !(h > 200 && h < 5000)) return;
+    document.querySelectorAll('.tool-frame iframe').forEach(function (f) {
+      if (f.contentWindow === e.source) f.style.height = h + 'px';
+    });
+  });
+
   // mini surebet kalkulačka na úvode
   var calc = document.querySelector('[data-calc]');
   if (!calc) return;

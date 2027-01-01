@@ -65,6 +65,9 @@ TOOLS = {  # stránka → nástroj na GitHub Pages (tu už JavaScript funguje)
     1523: "https://johnykoll.github.io/nastroje/value/?theme=terminal",
     1524: "https://johnykoll.github.io/nastroje/blackjack/?theme=terminal",
 }
+INLINE_TOOLS = {  # odkaz v samostatnom odseku článku → vložený nástroj
+    "https://johnykoll.github.io/nastroje/kurzy/": "Simulátor podhodnotených a nadhodnotených kurzov",
+}
 ICONS = {
     "calc": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
     "trend": '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
@@ -231,6 +234,19 @@ def strip_accents(s):
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
 
 
+def embed_tools(soup):
+    """Odsek s odkazom na nástroj z INLINE_TOOLS nahradí priamo vloženým nástrojom."""
+    for a in soup.select("p a[href]"):
+        name = INLINE_TOOLS.get(a["href"].split("?")[0].rstrip("/") + "/")
+        if not name:
+            continue
+        src = a["href"].split("?")[0].rstrip("/") + "/?theme=terminal"
+        a.find_parent("p").replace_with(BeautifulSoup(
+            f'<div class="tool-frame"><iframe src="{src}" title="{name}" loading="lazy"></iframe></div>'
+            f'<div class="tool-open"><a href="{src}" target="_blank" rel="noopener">Otvoriť na celú obrazovku ↗</a></div>',
+            "html.parser"))
+
+
 def clean(content, front=False):
     soup = BeautifulSoup(content or "", "html.parser")
     rewrite_links(soup)
@@ -243,6 +259,7 @@ def clean(content, front=False):
             nxt = hr.find_next_sibling()
             if nxt and "18+" in nxt.get_text():
                 nxt.decompose(); hr.decompose()
+    embed_tools(soup)
     toc = add_heading_ids(soup)
     return str(soup), toc
 
